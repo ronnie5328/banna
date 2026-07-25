@@ -1,0 +1,37 @@
+export type StoreCategory = "restaurant" | "cafe" | "bubble_tea" | "bookstore";
+
+export interface Store {
+  id: string;
+  name: string;
+  category: StoreCategory;
+  old_address: string;
+  new_address: string;
+  old_lat: number | null;
+  old_lng: number | null;
+  new_lat: number | null;
+  new_lng: number | null;
+  description: string | null;
+  phone: string | null;
+  relocated_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Report {
+  id: string;
+  store_name: string;
+  category: StoreCategory;
+  old_address: string;
+  new_address: string;
+  reporter_email: string | null;
+  notes: string | null;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
+
+export interface Subscription {
+  id: string;
+  email: string;
+  store_id: string | null;
+  created_at: string;
+}
