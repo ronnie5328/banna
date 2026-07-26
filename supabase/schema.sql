@@ -71,6 +71,29 @@ CREATE POLICY "relocation_reports_insert_public" ON relocation_reports
 DROP POLICY IF EXISTS "subscriptions_insert_public" ON subscriptions;
 CREATE POLICY "subscriptions_insert_public" ON subscriptions FOR INSERT WITH CHECK (true);
 
+-- 後台管理：已登入的管理員可以讀取／審核回報、新增／編輯／刪除店家。
+-- 本專案只有管理員會有 Supabase Auth 帳號（無公開註冊），
+-- 用 authenticated 角色判斷即可，不需要額外的 admins 表。
+DROP POLICY IF EXISTS "relocation_reports_select_admin" ON relocation_reports;
+CREATE POLICY "relocation_reports_select_admin" ON relocation_reports
+  FOR SELECT USING (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "relocation_reports_update_admin" ON relocation_reports;
+CREATE POLICY "relocation_reports_update_admin" ON relocation_reports
+  FOR UPDATE USING (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "stores_insert_admin" ON stores;
+CREATE POLICY "stores_insert_admin" ON stores
+  FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "stores_update_admin" ON stores;
+CREATE POLICY "stores_update_admin" ON stores
+  FOR UPDATE USING (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "stores_delete_admin" ON stores;
+CREATE POLICY "stores_delete_admin" ON stores
+  FOR DELETE USING (auth.role() = 'authenticated');
+
 -- 待審核回報 View（在 Table Editor 左側可直接看到）
 CREATE OR REPLACE VIEW pending_relocation_reports AS
 SELECT
