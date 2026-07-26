@@ -14,10 +14,10 @@ export default async function HomePage({
   const params = await searchParams;
   const category = (params.category as StoreCategory | undefined) ?? "all";
 
-  const stores =
+  const { data: stores, error: hasError } =
     category === "all"
       ? await getRecentStores(8)
-      : await searchStores(undefined, category);
+      : await searchStores(undefined, category, 1, 8);
 
   return (
     <>
@@ -59,7 +59,7 @@ export default async function HomePage({
             查看全部 →
           </Link>
         </div>
-        <StoreList stores={stores} />
+        <StoreList stores={stores} error={hasError} />
       </section>
     </>
   );

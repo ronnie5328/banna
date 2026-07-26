@@ -13,7 +13,7 @@ export default function Header() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-4">
+        <nav aria-label="主要導覽" className="flex items-center gap-1 sm:gap-4">
           <Link
             href="/search"
             className="px-3 py-2 text-sm text-gray-600 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"

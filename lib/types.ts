@@ -1,5 +1,7 @@
 export type StoreCategory = "restaurant" | "cafe" | "bubble_tea" | "bookstore";
 
+export type ReportStatus = "pending" | "approved" | "rejected";
+
 export interface Store {
   id: string;
   name: string;
@@ -17,15 +19,16 @@ export interface Store {
   updated_at: string;
 }
 
-export interface Report {
+export interface RelocationReport {
   id: string;
   store_name: string;
   category: StoreCategory;
   old_address: string;
   new_address: string;
+  relocated_at: string;
   reporter_email: string | null;
   notes: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: ReportStatus;
   created_at: string;
 }
 
@@ -35,3 +38,15 @@ export interface Subscription {
   store_id: string | null;
   created_at: string;
 }
+
+export interface ReportFormData {
+  store_name: string;
+  category: StoreCategory;
+  old_address: string;
+  new_address: string;
+  relocated_at: string;
+  reporter_email: string;
+  notes: string;
+}
+
+export type ReportFormErrors = Partial<Record<keyof ReportFormData, string>>;

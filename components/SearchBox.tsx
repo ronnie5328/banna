@@ -34,6 +34,7 @@ export default function SearchBox({
         }`}
       >
         <svg
+          aria-hidden="true"
           className={`absolute left-4 text-gray-400 ${isLarge ? "w-6 h-6" : "w-5 h-5"}`}
           fill="none"
           stroke="currentColor"
@@ -46,7 +47,11 @@ export default function SearchBox({
             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
           />
         </svg>
+        <label htmlFor="store-search" className="sr-only">
+          搜尋店家名稱或地址
+        </label>
         <input
+          id="store-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

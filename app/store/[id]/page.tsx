@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import AddressComparison from "@/components/AddressComparison";
@@ -5,6 +6,39 @@ import GoogleMap from "@/components/GoogleMap";
 import EmailSubscribe from "@/components/EmailSubscribe";
 import { getStoreById } from "@/lib/queries";
 import { CATEGORY_EMOJI, CATEGORY_MAP } from "@/lib/constants";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const store = await getStoreById(id);
+
+  if (!store) {
+    return { title: "找不到此店家 — Banna" };
+  }
+
+  const title = `${store.name} 搬遷資訊 — Banna`;
+  const description =
+    store.description ??
+    `${store.name}已搬遷至${store.new_address}，查看完整搬遷資訊與地圖。`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
+  };
+}
 
 export default async function StoreDetailPage({
   params,

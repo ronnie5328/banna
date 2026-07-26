@@ -1,7 +1,7 @@
 -- Banna 店家搬遷查詢平台 — 資料庫 Schema
 -- 請在 Supabase SQL Editor 執行此檔案
 
--- 店家搬遷資料
+-- 店家搬遷資料（已上架）
 CREATE TABLE IF NOT EXISTS stores (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
@@ -19,16 +19,17 @@ CREATE TABLE IF NOT EXISTS stores (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 使用者回報搬遷
-CREATE TABLE IF NOT EXISTS reports (
+-- 使用者回報搬遷（待審核）
+CREATE TABLE IF NOT EXISTS relocation_reports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   store_name TEXT NOT NULL,
   category TEXT NOT NULL CHECK (category IN ('restaurant', 'cafe', 'bubble_tea', 'bookstore')),
   old_address TEXT NOT NULL,
   new_address TEXT NOT NULL,
+  relocated_at TIMESTAMPTZ NOT NULL,
   reporter_email TEXT,
   notes TEXT,
-  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -45,6 +46,8 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 CREATE INDEX IF NOT EXISTS idx_stores_category ON stores(category);
 CREATE INDEX IF NOT EXISTS idx_stores_relocated_at ON stores(relocated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_stores_name ON stores(name);
+CREATE INDEX IF NOT EXISTS idx_relocation_reports_status ON relocation_reports(status);
+CREATE INDEX IF NOT EXISTS idx_relocation_reports_created_at ON relocation_reports(created_at DESC);
 
 -- 全文搜尋索引（名稱 + 地址）
 CREATE INDEX IF NOT EXISTS idx_stores_search ON stores
@@ -52,17 +55,38 @@ CREATE INDEX IF NOT EXISTS idx_stores_search ON stores
 
 -- Row Level Security
 ALTER TABLE stores ENABLE ROW LEVEL SECURITY;
-ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE relocation_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
 
 -- 公開讀取店家資料
+DROP POLICY IF EXISTS "stores_select_public" ON stores;
 CREATE POLICY "stores_select_public" ON stores FOR SELECT USING (true);
 
 -- 任何人可提交回報
-CREATE POLICY "reports_insert_public" ON reports FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "relocation_reports_insert_public" ON relocation_reports;
+CREATE POLICY "relocation_reports_insert_public" ON relocation_reports
+  FOR INSERT WITH CHECK (true);
 
 -- 任何人可訂閱
+DROP POLICY IF EXISTS "subscriptions_insert_public" ON subscriptions;
 CREATE POLICY "subscriptions_insert_public" ON subscriptions FOR INSERT WITH CHECK (true);
+
+-- 待審核回報 View（在 Table Editor 左側可直接看到）
+CREATE OR REPLACE VIEW pending_relocation_reports AS
+SELECT
+  id,
+  store_name,
+  category,
+  old_address,
+  new_address,
+  relocated_at,
+  reporter_email,
+  notes,
+  status,
+  created_at
+FROM relocation_reports
+WHERE status = 'pending'
+ORDER BY created_at ASC;
 
 -- 範例資料
 INSERT INTO stores (name, category, old_address, new_address, description, phone, relocated_at) VALUES
