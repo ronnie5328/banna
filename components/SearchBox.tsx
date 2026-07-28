@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 interface SearchBoxProps {
@@ -16,11 +16,17 @@ export default function SearchBox({
 }: SearchBoxProps) {
   const [query, setQuery] = useState(defaultValue);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
+    const params = new URLSearchParams(searchParams.toString());
+    if (query.trim()) {
+      params.set("q", query.trim());
+    } else {
+      params.delete("q");
+    }
+    params.delete("page");
     router.push(`/search?${params.toString()}`);
   }
 

@@ -5,7 +5,11 @@
 CREATE TABLE IF NOT EXISTS stores (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
-  category TEXT NOT NULL CHECK (category IN ('restaurant', 'cafe', 'bubble_tea', 'bookstore')),
+  category TEXT NOT NULL CHECK (category IN (
+    'restaurant', 'cafe', 'bubble_tea', 'bookstore', 'bakery', 'breakfast', 'bar',
+    'convenience_store', 'supermarket', 'clothing', 'beauty', 'pharmacy', 'hardware',
+    'pet_store', 'other'
+  )),
   old_address TEXT NOT NULL,
   new_address TEXT NOT NULL,
   old_lat DOUBLE PRECISION,
@@ -23,7 +27,11 @@ CREATE TABLE IF NOT EXISTS stores (
 CREATE TABLE IF NOT EXISTS relocation_reports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   store_name TEXT NOT NULL,
-  category TEXT NOT NULL CHECK (category IN ('restaurant', 'cafe', 'bubble_tea', 'bookstore')),
+  category TEXT NOT NULL CHECK (category IN (
+    'restaurant', 'cafe', 'bubble_tea', 'bookstore', 'bakery', 'breakfast', 'bar',
+    'convenience_store', 'supermarket', 'clothing', 'beauty', 'pharmacy', 'hardware',
+    'pet_store', 'other'
+  )),
   old_address TEXT NOT NULL,
   new_address TEXT NOT NULL,
   relocated_at TIMESTAMPTZ NOT NULL,

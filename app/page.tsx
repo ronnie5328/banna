@@ -35,7 +35,9 @@ export default async function HomePage({
           <p className="text-gray-500 text-lg mb-8">
             快速查找您喜愛店家的最新搬遷資訊
           </p>
-          <SearchBox size="large" />
+          <Suspense fallback={<div className="h-16 animate-pulse bg-white/60 rounded-2xl" />}>
+            <SearchBox size="large" />
+          </Suspense>
         </div>
       </section>
 

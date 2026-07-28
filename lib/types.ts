@@ -1,4 +1,19 @@
-export type StoreCategory = "restaurant" | "cafe" | "bubble_tea" | "bookstore";
+export type StoreCategory =
+  | "restaurant"
+  | "cafe"
+  | "bubble_tea"
+  | "bookstore"
+  | "bakery"
+  | "breakfast"
+  | "bar"
+  | "convenience_store"
+  | "supermarket"
+  | "clothing"
+  | "beauty"
+  | "pharmacy"
+  | "hardware"
+  | "pet_store"
+  | "other";
 
 export type ReportStatus = "pending" | "approved" | "rejected";
 

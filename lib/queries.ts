@@ -43,7 +43,9 @@ export async function searchStores(
   query?: string,
   category?: StoreCategory | "all",
   page = 1,
-  pageSize = SEARCH_PAGE_SIZE
+  pageSize = SEARCH_PAGE_SIZE,
+  city?: string,
+  district?: string
 ): Promise<PaginatedResult<Store[]>> {
   const supabase = await createClient();
 
@@ -59,6 +61,13 @@ export async function searchStores(
     countQuery = countQuery.or(
       `name.ilike.${pattern},old_address.ilike.${pattern},new_address.ilike.${pattern}`
     );
+  }
+  // city/district 用來篩選「搬到哪裡」，只比對新地址。
+  if (city && city.trim()) {
+    countQuery = countQuery.ilike("new_address", `%${city.trim()}%`);
+  }
+  if (district && district.trim()) {
+    countQuery = countQuery.ilike("new_address", `%${district.trim()}%`);
   }
 
   const { count, error: countError } = await countQuery;
@@ -86,6 +95,12 @@ export async function searchStores(
     dataQuery = dataQuery.or(
       `name.ilike.${pattern},old_address.ilike.${pattern},new_address.ilike.${pattern}`
     );
+  }
+  if (city && city.trim()) {
+    dataQuery = dataQuery.ilike("new_address", `%${city.trim()}%`);
+  }
+  if (district && district.trim()) {
+    dataQuery = dataQuery.ilike("new_address", `%${district.trim()}%`);
   }
 
   const { data, error } = await dataQuery.range(from, to);
