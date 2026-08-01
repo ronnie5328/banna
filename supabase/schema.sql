@@ -119,14 +119,3 @@ FROM relocation_reports
 WHERE status = 'pending'
 ORDER BY created_at ASC;
 
--- 範例資料
-INSERT INTO stores (name, category, old_address, new_address, description, phone, relocated_at) VALUES
-  ('阿嬷古早味牛肉麵', 'restaurant', '台北市大安區復興南路一段390號', '台北市大安區忠孝東路四段216號', '搬遷後座位更多，還新增了滷味小菜！', '02-2700-1234', NOW() - INTERVAL '2 days'),
-  ('Blue Bottle Coffee', 'cafe', '台北市信義區松仁路100號', '台北市信義區市府路45號', '全新裝潢，戶外座位區超讚', '02-8789-5678', NOW() - INTERVAL '5 days'),
-  ('五十嵐', 'bubble_tea', '台北市中正區羅斯福路三段286號', '台北市中正區羅斯福路四段24號', '同一条街搬更靠近捷運站', '02-2367-8901', NOW() - INTERVAL '1 week'),
-  ('誠品書店 敦南店', 'bookstore', '台北市大安區敦化南路二段216號', '台北市南港區市民大道七段268號', '經典書店搬遷至南港新據點', '02-2775-5977', NOW() - INTERVAL '3 days'),
-  ('鼎泰豐 信義店', 'restaurant', '台北市信義區市府路45號B1', '台北市信義區松高路12號2F', '搬至更寬敞的購物中心', '02-8101-7799', NOW() - INTERVAL '10 days'),
-  ('星巴克 台大店', 'cafe', '台北市中正區羅斯福路四段1號', '台北市中正區羅斯福路四段85號', '搬至校園新商場', '02-2362-3456', NOW() - INTERVAL '4 days'),
-  ('迷客夏', 'bubble_tea', '台北市中山區南京東路二段45號', '台北市中山區南京東路二段97號', '全新店面，多了外帶等候區', '02-2511-7890', NOW() - INTERVAL '6 days'),
-  ('茉莉二手書店', 'bookstore', '台北市大安區師大路59號', '台北市大安區師大路117號', '書量更多，環境更舒適', '02-2363-4567', NOW() - INTERVAL '8 days')
-;
