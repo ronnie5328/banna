@@ -5,6 +5,7 @@ import StoreList from "@/components/StoreList";
 import { getRecentStores, searchStores } from "@/lib/queries";
 import type { StoreCategory } from "@/lib/types";
 import Link from "next/link";
+import EmptyStoreState from "@/components/EmptyStoreState";
 
 export default async function HomePage({
   searchParams,
@@ -50,18 +51,24 @@ export default async function HomePage({
 
       {/* 最近搬遷 */}
       <section className="max-w-6xl mx-auto px-4 pb-16">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-gray-900">
-            {category === "all" ? "最近搬遷" : "篩選結果"}
-          </h2>
-          <Link
-            href="/search"
-            className="text-sm text-primary hover:underline font-medium"
-          >
-            查看全部 →
-          </Link>
-        </div>
-        <StoreList stores={stores} error={hasError} />
+        {category === "all" && stores.length === 0 && !hasError ? (
+          <EmptyStoreState />
+        ) : (
+          <>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-gray-900">
+                {category === "all" ? "最近搬遷" : "篩選結果"}
+              </h2>
+              <Link
+                href="/search"
+                className="text-sm text-primary hover:underline font-medium"
+              >
+                查看全部 →
+              </Link>
+            </div>
+            <StoreList stores={stores} error={hasError} />
+          </>
+        )}
       </section>
     </>
   );
