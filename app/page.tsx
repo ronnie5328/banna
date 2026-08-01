@@ -6,6 +6,7 @@ import { getRecentStores, searchStores } from "@/lib/queries";
 import type { StoreCategory } from "@/lib/types";
 import Link from "next/link";
 import EmptyStoreState from "@/components/EmptyStoreState";
+import CitySelect from "@/components/CitySelect";
 
 export default async function HomePage({
   searchParams,
@@ -44,9 +45,12 @@ export default async function HomePage({
 
       {/* 類別篩選 */}
       <section className="max-w-6xl mx-auto px-4 py-8">
-        <Suspense fallback={<div className="h-10 animate-pulse bg-gray-100 rounded-full max-w-md mx-auto" />}>
-          <CategoryFilter active={category} basePath="/" />
-        </Suspense>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <Suspense fallback={<div className="h-10 animate-pulse bg-gray-100 rounded-full max-w-md mx-auto" />}>
+            <CategoryFilter active={category} basePath="/" />
+          </Suspense>
+          <CitySelect />
+        </div>
       </section>
 
       {/* 最近搬遷 */}
