@@ -11,6 +11,7 @@ const notoSansTC = Noto_Sans_TC({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.banna.tw"),
   title: "Banna — 搬哪？一查就知道！",
   description: "Banna 店家搬遷查詢平台，快速查找餐廳、咖啡廳、手搖飲、書店的最新搬遷資訊。",
 };
