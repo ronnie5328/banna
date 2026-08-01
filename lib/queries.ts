@@ -131,3 +131,14 @@ export async function getStoreById(id: string): Promise<Store | null> {
   }
   return data;
 }
+
+export async function getAllStoreIds(): Promise<{ id: string; updated_at: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("stores").select("id, updated_at");
+
+  if (error) {
+    console.error("getAllStoreIds error:", error.message);
+    return [];
+  }
+  return data ?? [];
+}
