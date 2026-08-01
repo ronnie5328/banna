@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { getAllStoreIds } from "@/lib/queries";
 
+export const revalidate = 3600; // 每小時重新產生一次，讓新上架的店家能反映在 sitemap 中
+
 const BASE_URL = "https://www.banna.tw";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
