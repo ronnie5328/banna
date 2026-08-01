@@ -21,6 +21,19 @@ export default async function AdminIndexPage() {
       .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()),
   ]);
 
+  if (storeResult.error) {
+    console.error("dashboard stores count error:", storeResult.error.message);
+  }
+  if (pendingResult.error) {
+    console.error("dashboard pending reports count error:", pendingResult.error.message);
+  }
+  if (subscriptionResult.error) {
+    console.error("dashboard subscriptions count error:", subscriptionResult.error.message);
+  }
+  if (weeklyResult.error) {
+    console.error("dashboard weekly reports count error:", weeklyResult.error.message);
+  }
+
   return (
     <div>
       <h1 className="text-xl font-bold text-gray-900 mb-6">總覽</h1>

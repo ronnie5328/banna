@@ -14,7 +14,7 @@ export async function login(formData: FormData) {
     redirect(`/admin/login?error=${encodeURIComponent("帳號或密碼錯誤")}`);
   }
 
-  redirect("/admin/reports");
+  redirect("/admin");
 }
 
 export async function logout() {

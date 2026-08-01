@@ -38,7 +38,7 @@ export async function updateSession(request: NextRequest) {
 
   if (isLoginPage && user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin/reports";
+    url.pathname = "/admin";
     return NextResponse.redirect(url);
   }
 
