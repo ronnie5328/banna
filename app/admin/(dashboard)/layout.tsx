@@ -21,6 +21,9 @@ export default async function AdminDashboardLayout({
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
           <nav aria-label="後台導覽" className="flex items-center gap-4">
             <span className="font-bold text-primary">Banna 後台</span>
+            <Link href="/admin" className="text-sm text-gray-600 hover:text-primary transition-colors">
+              總覽
+            </Link>
             <Link href="/admin/reports" className="text-sm text-gray-600 hover:text-primary transition-colors">
               回報審核
             </Link>
