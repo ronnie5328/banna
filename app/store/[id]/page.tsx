@@ -56,8 +56,24 @@ export default async function StoreDetailPage({
     day: "numeric",
   });
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: store.name,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: store.new_address,
+      addressCountry: "TW",
+    },
+    ...(store.phone ? { telephone: store.phone } : {}),
+  };
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* 麵包屑 */}
       <nav className="text-sm text-gray-400 mb-6">
         <Link href="/" className="hover:text-primary transition-colors">
