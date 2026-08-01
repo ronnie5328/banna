@@ -18,6 +18,7 @@ WHERE name IN (
   '阿嬷古早味牛肉麵', 'Blue Bottle Coffee', '五十嵐', '誠品書店 敦南店',
   '鼎泰豐 信義店', '星巴克 台大店', '迷客夏', '茉莉二手書店'
 )
+AND created_at < '2026-08-01T01:41:40Z'
 ORDER BY created_at;
 
 -- 2. 正式刪除（請先確認上面 SELECT 結果無誤後再執行這段）
@@ -25,7 +26,8 @@ DELETE FROM stores
 WHERE name IN (
   '阿嬷古早味牛肉麵', 'Blue Bottle Coffee', '五十嵐', '誠品書店 敦南店',
   '鼎泰豐 信義店', '星巴克 台大店', '迷客夏', '茉莉二手書店'
-);
+)
+AND created_at < '2026-08-01T01:41:40Z';
 
 -- 3. 驗證：確認 stores 表已清空（正式資料尚未匯入前應回傳 0）
 SELECT COUNT(*) AS remaining_rows FROM stores;
