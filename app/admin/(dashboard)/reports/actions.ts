@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/require-admin";
 
 export async function approveReport(reportId: string) {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   const { data: report, error: fetchError } = await supabase
     .from("relocation_reports")
@@ -45,7 +45,7 @@ export async function approveReport(reportId: string) {
 }
 
 export async function rejectReport(reportId: string) {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   const { error } = await supabase
     .from("relocation_reports")
