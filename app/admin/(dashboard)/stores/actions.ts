@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/require-admin";
 import type { StoreCategory } from "@/lib/types";
 
 function parseStoreForm(formData: FormData) {
@@ -19,7 +19,7 @@ function parseStoreForm(formData: FormData) {
 
 export async function createStore(formData: FormData) {
   const input = parseStoreForm(formData);
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   const { error } = await supabase.from("stores").insert({
     name: input.name,
@@ -43,7 +43,7 @@ export async function createStore(formData: FormData) {
 
 export async function updateStore(storeId: string, formData: FormData) {
   const input = parseStoreForm(formData);
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   const { error } = await supabase
     .from("stores")
@@ -70,7 +70,7 @@ export async function updateStore(storeId: string, formData: FormData) {
 }
 
 export async function deleteStore(storeId: string) {
-  const supabase = await createClient();
+  const { supabase } = await requireAdmin();
 
   const { error } = await supabase.from("stores").delete().eq("id", storeId);
 
