@@ -39,7 +39,7 @@ export async function requireAdmin() {
 
 這個改動是**應用層防線**，跟現有的 RLS 政策（資料庫層防線）疊加，不是取代——兩層防線都要保留，這正是修復的目的：消除「只靠 RLS 單點防禦」的風險。
 
-### 修復二：移除有缺陷的 anon SELECT policy，並把寫入改走 Server Action 加固防機器人
+### 修復二：移除有缺陷的 anon SELECT policy
 
 **根因**：PostgREST 的 INSERT 預設會做隱含的 `RETURNING *`，這需要呼叫者同時擁有對應的 SELECT 權限才能成功。`005_fix_returning_rls.sql` 為了讓 `anon` 角色的 INSERT 能通過這個限制，加了一條 SELECT policy，但條件設計錯誤（只用時間窗、沒綁定寫入者），導致任何人都能讀到時間窗內所有人的資料。
 
@@ -56,23 +56,11 @@ DROP POLICY IF EXISTS "subscriptions_select_own_insert" ON subscriptions;
 
 只移除這兩條有缺陷的 SELECT policy，不動 INSERT policy。移除後 `anon` 對這兩張表只剩 INSERT 權限、沒有 SELECT 權限——這正是這兩張表原本該有的權限模型。
 
-**額外加固（同一批修復順便處理，屬於這次範圍而非留待下一輪）**：目前 `lib/anti-spam.ts` 的 honeypot／最短填寫時間判斷只在瀏覽器端的 `handleSubmit` 執行，繞過瀏覽器直接呼叫 PostgREST API 就能跳過這層防護。既然要動這兩個表單的寫入邏輯，順手把寫入改成呼叫 Server Action、並把 `isLikelySpam` 判斷移到伺服器端執行，讓這層防護對繞過瀏覽器的請求也有效：
-
-**新增檔案**：
-- `app/report/actions.ts`：新增 `submitReport(formData: FormData)` Server Action。內部依序執行：(1) honeypot／時間檢查（`isLikelySpam`，疑似機器人時直接回傳 `{ success: true }`、不寫入資料庫，維持現有「假裝成功」的行為）、(2) 欄位驗證（重用 `lib/validate-report.ts` 的 `validateReportForm`）、(3) 用伺服器端 `createClient()`（`lib/supabase/server.ts`）寫入 `relocation_reports`。回傳 `{ success: boolean; errors?: ReportFormErrors; message?: string }`
-- `app/store/[id]/actions.ts`：新增 `subscribeEmail(formData: FormData)` Server Action，供店家詳情頁與首頁共用的 `EmailSubscribe` 元件呼叫（全站訂閱時 `storeId` 傳空字串或不傳）。內部依序執行防機器人檢查 → email 格式驗證（重用 `lib/validate-email.ts`）→ 寫入 `subscriptions`。回傳 `{ success: boolean; message: string }`
-
-**修改既有檔案**：
-- `components/ReportForm.tsx`：`handleSubmit` 改為呼叫 `submitReport(formData)` 並依回傳值更新 UI 狀態，移除原本瀏覽器端 `createClient()`（`lib/supabase/client.ts`）與 `supabase.from(...).insert()` 的程式碼，移除本地對 `isLikelySpam` 的呼叫（改由 Server Action 內部判斷）。honeypot 的 `<input>` 欄位本身保留在表單上，值透過 `FormData` 一併送給 Server Action
-- `components/EmailSubscribe.tsx`：`handleSubmit` 改為呼叫 `subscribeEmail(formData)`，同樣移除瀏覽器端直接 insert 的程式碼與本地的 `isLikelySpam` 呼叫，honeypot 欄位保留
-
-**既有行為保留確認**：
-- 重複訂閱偵測（原本判斷 `error.code === "23505"`）在 Server Action 內同樣捕捉這個 Postgres 錯誤代碼，並透過回傳值告知前端顯示「您已訂閱過了！」，UI 端使用者體驗不變
-- 「疑似機器人時假裝成功」的行為在 Server Action 內部同樣實作，維持不變
+**這次不動的部分**：`components/ReportForm.tsx`、`components/EmailSubscribe.tsx` 的寫入邏輯（瀏覽器端直接呼叫 `createClient()` + `.insert()`）維持不變，不改成 Server Action。honeypot／最短填寫時間的防機器人判斷（`lib/anti-spam.ts`）目前仍只在瀏覽器端執行，這個「可被繞過瀏覽器直接呼叫 API」的加固項目留到下一輪處理，不在這次範圍內——這次只解決「任何人都能讀到他人資料」這個外洩問題本身。
 
 ### 部署順序
 
-這次修復包含程式碼變更（Server Action、表單元件）與資料庫遷移（`008_remove_anon_time_window_select.sql`）。兩者互不依賴——即使資料庫遷移還沒執行，改走 Server Action 的表單一樣能正常寫入（INSERT policy 沒有變動）；即使程式碼還沒部署，執行資料庫遷移本身就能立即解除外洩（移除 SELECT policy 是外洩問題的完整解方，不需要等程式碼一起上線）。因此資料庫遷移可以、也應該儘快單獨執行——跟先前的 RLS 修復一樣，這是需要人工到 Supabase SQL Editor 執行的步驟，不在自動化部署範圍內。
+這次修復是純資料庫遷移（`008_remove_anon_time_window_select.sql`），沒有對應的前端程式碼變更——移除那兩條有缺陷的 SELECT policy 就是完整的解方。跟先前的 RLS 修復一樣，這是需要人工到 Supabase SQL Editor 執行的步驟，不在自動化部署範圍內，執行完即可立即解除外洩。
 
 ### 不做的事
 
