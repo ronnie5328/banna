@@ -39,30 +39,40 @@ export async function requireAdmin() {
 
 這個改動是**應用層防線**，跟現有的 RLS 政策（資料庫層防線）疊加，不是取代——兩層防線都要保留，這正是修復的目的：消除「只靠 RLS 單點防禦」的風險。
 
-### 修復二：移除有缺陷的 anon SELECT policy，改用 returning: minimal
+### 修復二：移除有缺陷的 anon SELECT policy，並把寫入改走 Server Action 加固防機器人
 
 **根因**：PostgREST 的 INSERT 預設會做隱含的 `RETURNING *`，這需要呼叫者同時擁有對應的 SELECT 權限才能成功。`005_fix_returning_rls.sql` 為了讓 `anon` 角色的 INSERT 能通過這個限制，加了一條 SELECT policy，但條件設計錯誤（只用時間窗、沒綁定寫入者），導致任何人都能讀到時間窗內所有人的資料。
 
-**修法**：不修補這條有缺陷的政策，而是從根本上取消對它的需求——PostgREST 支援 `Prefer: return=minimal` header，告訴伺服器「不需要回傳寫入的資料列」，此時就不會觸發隱含的 `RETURNING`，因此也不需要任何 SELECT policy。
+**已驗證行不通的方案**：原本設計想用 PostgREST 的 `Prefer: return=minimal` header 取消隱含的 `RETURNING`，這樣就不需要任何 SELECT policy。但實際檢查專案使用的 `@supabase/supabase-js@^2.110.8`（`postgrest-js`）原始碼後確認，這個版本的 `.insert()` 第二參數選項物件只支援 `count`、`defaultToNull`，**沒有暴露 `returning` 這個選項**，所以這個方案技術上做不到，不採用。
 
-1. 新增 `supabase/008_remove_anon_time_window_select.sql`：
+**修復的核心**：資料外洩的根因只在於那條 SELECT policy 本身，跟寫入路徑是瀏覽器端還是伺服器端無關——直接 `DROP` 掉這條政策即可解決外洩問題。`anon` 的 INSERT policy（`relocation_reports_insert_public`、`subscriptions_insert_public`）維持不變、不動——這個專案沒有 `service_role` key（`lib/supabase/server.ts` 與 `lib/supabase/client.ts` 用的是同一組 `NEXT_PUBLIC_SUPABASE_ANON_KEY`），所以無論寫入邏輯放在瀏覽器端還是 Server Action，實際呼叫 Supabase 時走的都是 `anon` 角色，INSERT 權限本來就得保留才能讓表單繼續運作。
+
+**資料庫端**：新增 `supabase/008_remove_anon_time_window_select.sql`：
 
 ```sql
 DROP POLICY IF EXISTS "relocation_reports_select_own_insert" ON relocation_reports;
 DROP POLICY IF EXISTS "subscriptions_select_own_insert" ON subscriptions;
 ```
 
-這使得 `anon` 角色對 `relocation_reports`、`subscriptions` 完全沒有 SELECT 權限——回到這兩張表原本應有的權限模型（只能 INSERT，不能 SELECT）。
+只移除這兩條有缺陷的 SELECT policy，不動 INSERT policy。移除後 `anon` 對這兩張表只剩 INSERT 權限、沒有 SELECT 權限——這正是這兩張表原本該有的權限模型。
 
-2. 修改前端 insert 呼叫，加上 `returning: "minimal"` 選項：
-   - `components/ReportForm.tsx`：`supabase.from("relocation_reports").insert({...}, { returning: "minimal" })`
-   - `components/EmailSubscribe.tsx`：`supabase.from("subscriptions").insert({...}, { returning: "minimal" })`
+**額外加固（同一批修復順便處理，屬於這次範圍而非留待下一輪）**：目前 `lib/anti-spam.ts` 的 honeypot／最短填寫時間判斷只在瀏覽器端的 `handleSubmit` 執行，繞過瀏覽器直接呼叫 PostgREST API 就能跳過這層防護。既然要動這兩個表單的寫入邏輯，順手把寫入改成呼叫 Server Action、並把 `isLikelySpam` 判斷移到伺服器端執行，讓這層防護對繞過瀏覽器的請求也有效：
 
-**既有行為保留確認**：兩個元件都用 `error.code === "23505"`（Postgres 的唯一鍵衝突代碼）判斷「重複訂閱/重複提交」，這個判斷邏輯讀的是錯誤物件本身，跟是否有 `RETURNING` 資料列無關，`returning: "minimal"` 不影響這個既有的重複偵測行為。
+**新增檔案**：
+- `app/report/actions.ts`：新增 `submitReport(formData: FormData)` Server Action。內部依序執行：(1) honeypot／時間檢查（`isLikelySpam`，疑似機器人時直接回傳 `{ success: true }`、不寫入資料庫，維持現有「假裝成功」的行為）、(2) 欄位驗證（重用 `lib/validate-report.ts` 的 `validateReportForm`）、(3) 用伺服器端 `createClient()`（`lib/supabase/server.ts`）寫入 `relocation_reports`。回傳 `{ success: boolean; errors?: ReportFormErrors; message?: string }`
+- `app/store/[id]/actions.ts`：新增 `subscribeEmail(formData: FormData)` Server Action，供店家詳情頁與首頁共用的 `EmailSubscribe` 元件呼叫（全站訂閱時 `storeId` 傳空字串或不傳）。內部依序執行防機器人檢查 → email 格式驗證（重用 `lib/validate-email.ts`）→ 寫入 `subscriptions`。回傳 `{ success: boolean; message: string }`
+
+**修改既有檔案**：
+- `components/ReportForm.tsx`：`handleSubmit` 改為呼叫 `submitReport(formData)` 並依回傳值更新 UI 狀態，移除原本瀏覽器端 `createClient()`（`lib/supabase/client.ts`）與 `supabase.from(...).insert()` 的程式碼，移除本地對 `isLikelySpam` 的呼叫（改由 Server Action 內部判斷）。honeypot 的 `<input>` 欄位本身保留在表單上，值透過 `FormData` 一併送給 Server Action
+- `components/EmailSubscribe.tsx`：`handleSubmit` 改為呼叫 `subscribeEmail(formData)`，同樣移除瀏覽器端直接 insert 的程式碼與本地的 `isLikelySpam` 呼叫，honeypot 欄位保留
+
+**既有行為保留確認**：
+- 重複訂閱偵測（原本判斷 `error.code === "23505"`）在 Server Action 內同樣捕捉這個 Postgres 錯誤代碼，並透過回傳值告知前端顯示「您已訂閱過了！」，UI 端使用者體驗不變
+- 「疑似機器人時假裝成功」的行為在 Server Action 內部同樣實作，維持不變
 
 ### 部署順序
 
-這次修復包含程式碼變更（Server Action、前端 insert 呼叫）與資料庫遷移（`008_remove_anon_time_window_select.sql`）。程式碼合併上線後，若資料庫遷移還沒執行，前端的 `returning: "minimal"` 呼叫仍會正常運作（不依賴新政策的存在），只是舊的 SELECT policy 還沒被移除、外洩問題還沒真正解除——所以資料庫遷移必須盡快手動執行（跟先前的 RLS 修復一樣，這是需要人工到 Supabase SQL Editor 執行的步驟，不在自動化部署範圍內）。
+這次修復包含程式碼變更（Server Action、表單元件）與資料庫遷移（`008_remove_anon_time_window_select.sql`）。兩者互不依賴——即使資料庫遷移還沒執行，改走 Server Action 的表單一樣能正常寫入（INSERT policy 沒有變動）；即使程式碼還沒部署，執行資料庫遷移本身就能立即解除外洩（移除 SELECT policy 是外洩問題的完整解方，不需要等程式碼一起上線）。因此資料庫遷移可以、也應該儘快單獨執行——跟先前的 RLS 修復一樣，這是需要人工到 Supabase SQL Editor 執行的步驟，不在自動化部署範圍內。
 
 ### 不做的事
 
