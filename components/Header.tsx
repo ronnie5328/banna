@@ -1,10 +1,18 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-sm">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 group">
+          <Image
+            src="/banna-logo.svg"
+            alt=""
+            width={32}
+            height={32}
+            className="shrink-0"
+          />
           <span className="text-2xl font-bold text-primary tracking-tight">
             Banna
           </span>

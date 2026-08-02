@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- 地圖釘主體 -->
+  <path
+    d="M100 20
+       C63 20 34 49 34 86
+       C34 130 100 180 100 180
+       C100 180 166 130 166 86
+       C166 49 137 20 100 20 Z"
+    fill="#1D9E75"
+  />
+
+  <!-- 內部鏤空屋型：屋頂 -->
+  <path
+    d="M65 108 L65 88 L100 62 L135 88 L135 108"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- 內部鏤空屋型：牆面底線 -->
+  <path
+    d="M75 108 L75 128 L125 128 L125 108"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- 藍色門，象徵搬遷入口 -->
+  <rect x="91" y="105" width="18" height="23" rx="3" fill="#378ADD" />
+</svg>
